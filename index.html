@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>风控计算器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0d1014;
+    --surface:#161b22;
+    --surface-2:#1c222b;
+    --line:#2a3340;
+    --text:#e9e6df;
+    --muted:#8b939f;
+    --faint:#5b636e;
+    --gold:#e0b15e;
+    --gold-dim:#a8843f;
+    --risk:#e5685f;
+    --good:#6fb98f;
+    --sans:"Manrope","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    --serif:"Fraunces",Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--ink);color:var(--text);font-family:var(--sans)}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(224,177,94,.06), transparent 60%),
+      radial-gradient(800px 500px at 90% 110%, rgba(111,185,143,.04), transparent 60%),
+      var(--ink);
+    padding:22px 16px 48px;
+    max-width:520px;margin:0 auto;
+  }
+  .head{margin:6px 2px 22px}
+  .kicker{font:600 11px/1 var(--sans);letter-spacing:.28em;text-transform:uppercase;color:var(--gold-dim)}
+  h1{font-family:var(--serif);font-weight:600;font-size:34px;letter-spacing:-.01em;margin:10px 0 6px}
+  .sub{color:var(--muted);font-size:13.5px;line-height:1.5;max-width:34ch}
+
+  .card{
+    background:linear-gradient(180deg,var(--surface),var(--surface) 60%, #141921);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:18px 16px;
+    margin-top:16px;
+    box-shadow:0 1px 0 rgba(255,255,255,.02) inset, 0 14px 30px -22px rgba(0,0,0,.9);
+  }
+  .card-title{
+    display:flex;align-items:center;gap:9px;
+    font:600 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);
+    margin-bottom:14px;
+  }
+  .card-title::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+
+  .field{margin-bottom:13px}
+  .field:last-child{margin-bottom:2px}
+  label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:500}
+  label .hint{color:var(--faint);font-weight:400}
+  .inwrap{position:relative;display:flex;align-items:center}
+  .inwrap .unit{position:absolute;right:14px;color:var(--faint);font-size:13px;pointer-events:none}
+  input[type="number"]{
+    width:100%;background:var(--surface-2);border:1px solid var(--line);
+    color:var(--text);font-family:var(--mono);font-size:17px;font-weight:500;
+    padding:13px 14px;border-radius:12px;outline:none;transition:border-color .15s, box-shadow .15s;
+    -moz-appearance:textfield;
+  }
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input:focus{border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(224,177,94,.12)}
+  .note{font-size:11.5px;color:var(--faint);line-height:1.45;margin-top:6px}
+
+  /* outputs */
+  .hero{
+    text-align:center;padding:6px 0 4px;
+  }
+  .hero .lbl{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+  .hero .val{font-family:var(--mono);font-weight:700;font-size:52px;line-height:1;color:var(--gold);letter-spacing:-.02em}
+  .hero .val small{font-size:18px;color:var(--gold-dim);font-weight:500;margin-left:4px}
+  .hero .cap{font-size:11.5px;color:var(--risk);margin-top:8px;min-height:1em}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:16px}
+  .cell{background:var(--surface);padding:13px 14px}
+  .cell .k{font-size:11.5px;color:var(--muted);margin-bottom:5px}
+  .cell .v{font-family:var(--mono);font-size:19px;font-weight:500}
+  .cell .v.risk{color:var(--risk)}
+  .cell .v .pct{font-size:12px;color:var(--faint);margin-left:5px}
+
+  .foot{margin-top:22px;padding:0 4px}
+  .foot p{font-size:11.5px;color:var(--faint);line-height:1.6;margin-bottom:7px}
+  .foot b{color:var(--muted);font-weight:600}
+  .divider{height:1px;background:var(--line);margin:18px 0}
+  .creed{font-family:var(--serif);font-style:italic;font-size:14px;color:var(--gold-dim);text-align:center;line-height:1.5;margin-top:8px}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="kicker">Position · Stop · Risk</div>
+    <h1>风控计算器</h1>
+    <p class="sub">把仓位和止损交给公式，把情绪关在门外。你只负责判断，机器负责纪律。</p>
+  </div>
+
+  <!-- INPUTS -->
+  <div class="card">
+    <div class="card-title">参数</div>
+
+    <div class="field">
+      <label>总资金 <span class="hint">（元）</span></label>
+      <div class="inwrap"><input type="number" id="capital" value="100000" inputmode="decimal" step="any"><span class="unit">元</span></div>
+    </div>
+
+    <div class="field">
+      <label>入场价 <span class="hint">（计划买入价）</span></label>
+      <div class="inwrap"><input type="number" id="price" placeholder="例：12.80" inputmode="decimal" step="any"><span class="unit">元</span></div>
+    </div>
+
+    <div class="field">
+      <label>ATR <span class="hint">（任意周期，如 5 日 ATR，自己算好填入）</span></label>
+      <div class="inwrap"><input type="number" id="atr" placeholder="例：0.42" inputmode="decimal" step="any"><span class="unit">元</span></div>
+    </div>
+
+    <div class="field">
+      <label>ATR 倍数 <span class="hint">（止损宽度，V6.5 用 2.5）</span></label>
+      <div class="inwrap"><input type="number" id="mult" value="2.5" inputmode="decimal" step="any"><span class="unit">×</span></div>
+    </div>
+
+    <div class="field">
+      <label>单笔风险 <span class="hint">（每笔愿亏掉总资金的比例）</span></label>
+      <div class="inwrap"><input type="number" id="riskpct" value="2" inputmode="decimal" step="any"><span class="unit">%</span></div>
+      <div class="note">稳健通常 1–3%；V6.5 用 10%（激进，需配极少持仓）。你自己定——这个数越大，下面的仓位越重、止损时亏得越多。</div>
+    </div>
+  </div>
+
+  <!-- OUTPUTS -->
+  <div class="card">
+    <div class="card-title">风控输出</div>
+    <div class="hero">
+      <div class="lbl">建议买入</div>
+      <div class="val"><span id="o_shares">—</span><small>股</small></div>
+      <div class="cap" id="o_capnote"></div>
+    </div>
+
+    <div class="grid">
+      <div class="cell"><div class="k">止损价</div><div class="v risk" id="o_stop">—</div></div>
+      <div class="cell"><div class="k">每股风险</div><div class="v" id="o_psr">—</div></div>
+      <div class="cell"><div class="k">建仓金额</div><div class="v" id="o_posval">—<span class="pct" id="o_pospct"></span></div></div>
+      <div class="cell"><div class="k">止损幅度</div><div class="v" id="o_stoppct">—</div></div>
+      <div class="cell" style="grid-column:1 / -1"><div class="k">若被止损 · 实际亏损</div><div class="v risk" id="o_loss">—<span class="pct" id="o_losspct"></span></div></div>
+    </div>
+  </div>
+
+  <!-- TRAILING -->
+  <div class="card">
+    <div class="card-title">移动止损（吊灯）</div>
+    <div class="field">
+      <label>持仓以来最高价 <span class="hint">（峰值）</span></label>
+      <div class="inwrap"><input type="number" id="peak" placeholder="例：14.50" inputmode="decimal" step="any"><span class="unit">元</span></div>
+    </div>
+    <div class="grid" style="margin-top:6px">
+      <div class="cell" style="grid-column:1 / -1"><div class="k">当前移动止损价 = 峰值 − 倍数 × ATR</div><div class="v risk" id="o_trail">—</div></div>
+    </div>
+    <div class="note">价格创新高就更新峰值、抬高止损；价格触及此线 → 离场。只升不降。</div>
+  </div>
+
+  <div class="foot">
+    <div class="divider"></div>
+    <p><b>用法</b>：填资金、价格、ATR → 直接照"建议买入股数"下单，跌破"止损价"就走。仓位多大、止损在哪，不靠你的感觉，靠这个数。</p>
+    <p><b>提示</b>：A 股最小一手 = 100 股，已自动向下取整。止损价为理论值，涨跌停板日实际成交可能偏离。这是纪律工具，不是买卖信号——买不买、买什么，仍是你的判断。</p>
+    <p class="creed">先活着，再谈赢。<br>风控是你今天就能守住的边。</p>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const ids = ['capital','price','atr','mult','riskpct','peak'];
+  ids.forEach(id => $(id).addEventListener('input', recalc));
+
+  const fmt = (n, d=2) => {
+    if(!isFinite(n)) return '—';
+    return n.toLocaleString('zh-CN',{minimumFractionDigits:d, maximumFractionDigits:d});
+  };
+  const fmtInt = n => isFinite(n) ? Math.round(n).toLocaleString('zh-CN') : '—';
+
+  function recalc(){
+    const C = parseFloat($('capital').value);
+    const P = parseFloat($('price').value);
+    const A = parseFloat($('atr').value);
+    const m = parseFloat($('mult').value);
+    const r = parseFloat($('riskpct').value)/100;
+
+    // reset
+    const blanks = {o_shares:'—',o_stop:'—',o_psr:'—',o_posval:'—',o_stoppct:'—',o_loss:'—'};
+    const valid = [C,P,A,m,r].every(x=>isFinite(x)) && C>0 && P>0 && A>0 && m>0 && r>0;
+
+    if(!valid){
+      for(const k in blanks) $(k).childNodes[0] ? $(k).childNodes[0].nodeValue=blanks[k] : $(k).textContent=blanks[k];
+      $('o_shares').textContent='—'; $('o_capnote').textContent='';
+      $('o_pospct').textContent=''; $('o_losspct').textContent='';
+      trailing();
+      return;
+    }
+
+    const perShareRisk = m*A;
+    const stop = P - perShareRisk;
+    const riskBudget = C*r;
+    const riskShares = Math.floor(riskBudget/perShareRisk/100)*100;
+    const affordShares = Math.floor(C/P/100)*100;
+    const shares = Math.max(0, Math.min(riskShares, affordShares));
+    const capped = riskShares > affordShares && affordShares >= 0;
+    const posVal = shares*P;
+    const posPct = posVal/C*100;
+    const loss = shares*perShareRisk;
+    const lossPct = loss/C*100;
+    const stopPct = perShareRisk/P*100;
+
+    $('o_shares').textContent = fmtInt(shares);
+    $('o_stop').textContent = stop>0 ? fmt(stop) : 'ATR 过大';
+    $('o_psr').textContent = fmt(perShareRisk);
+    $('o_posval').childNodes[0].nodeValue = fmt(posVal,0);
+    $('o_pospct').textContent = '占 '+fmt(posPct,1)+'%';
+    $('o_stoppct').textContent = fmt(stopPct,2)+'%';
+    $('o_loss').childNodes[0].nodeValue = fmt(loss,0);
+    $('o_losspct').textContent = '占 '+fmt(lossPct,2)+'%';
+
+    let note='';
+    if(shares===0) note='资金不足以按此风险参数建一手（≥100股）';
+    else if(capped) note='⚠ 资金不够，仓位被现金上限压住，实际风险已小于预算';
+    $('o_capnote').textContent = note;
+
+    trailing();
+  }
+
+  function trailing(){
+    const Pk = parseFloat($('peak').value);
+    const A = parseFloat($('atr').value);
+    const m = parseFloat($('mult').value);
+    if(isFinite(Pk)&&isFinite(A)&&isFinite(m)&&Pk>0&&A>0&&m>0){
+      const t = Pk - m*A;
+      $('o_trail').textContent = t>0 ? fmt(t) : 'ATR 过大';
+    } else {
+      $('o_trail').textContent = '—';
+    }
+  }
+
+  recalc();
+</script>
+</body>
+</html>
